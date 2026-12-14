@@ -1,3 +1,4 @@
 .workbuddy/
 .DS_Store
 Thumbs.db
+\n_adapt.py\n_p*.py\n_patch*.py\n_probe*.py\n_shot*.py\n_s.html\n_v.html\n_q.html

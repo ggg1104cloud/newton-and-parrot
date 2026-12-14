@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ffffff">
+<title>别让牛顿搞明白</title>
+<style>
+:root{
+  --ink:#1d1a17;
+  --accent:#e8590c;
+  --accent-2:#ff8a1f;
+  --btn-green:#3f9d24;
+  --btn-green-dark:#2f7a1a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{
+  margin:0;padding:0;height:100%;overflow:hidden;background:#fff;
+  font-family:"Kaiti SC","STKaiti",KaiTi,"Songti SC",system-ui,sans-serif;
+  overscroll-behavior:none;touch-action:none;color:var(--ink);
+}
+#viewport{position:fixed;inset:0;overflow:hidden;background:#fff;}
+#stage{
+  position:absolute;left:0;top:0;width:1080px;height:1546px;transform-origin:0 0;
+  background:#fff;overflow:hidden;
+}
+
+/* ---------- 树 ---------- */
+#tree{position:absolute;left:110px;top:-58px;width:720px;height:569px;z-index:3;pointer-events:none;}
+
+/* ---------- 苹果 ---------- */
+.apple{
+  position:absolute;width:62px;height:68px;z-index:4;transform-origin:50% 0%;
+  pointer-events:auto;cursor:pointer;
+}
+.apple img{width:100%;height:100%;display:block;pointer-events:none;position:relative;z-index:1;}
+.apple.locked{filter:drop-shadow(0 0 10px rgba(255,196,60,.95));}
+.apple.eaten{animation:eaten .55s ease-in forwards;}
+@keyframes eaten{
+  0%{transform:rotate(0) scale(1);opacity:1}
+  100%{transform:rotate(26deg) scale(.04);opacity:0}
+}
+
+/* 铅垂虚线 */
+.plumb{
+  position:absolute;width:0;z-index:4;border-left:2px dashed rgba(255,255,255,.92);
+  filter:drop-shadow(0 0 2px rgba(0,0,0,.65));
+  opacity:0;transition:opacity .2s;pointer-events:none;
+}
+.plumb.on{opacity:1;}
+
+/* ---------- 牛顿 ---------- */
+#newton{position:absolute;z-index:5;width:78px;height:172px;transform-origin:50% 100%;}
+#newton img{width:100%;height:100%;display:block;pointer-events:none;}
+#newton .shadow{
+  position:absolute;left:50%;bottom:0;width:76px;height:16px;transform:translateX(-50%);
+  background:radial-gradient(ellipse at 50% 50%, rgba(0,0,0,.22), rgba(0,0,0,0) 72%);
+}
+#bulb{
+  position:absolute;z-index:9;width:56px;height:56px;opacity:0;transform:translate(-50%,-50%) scale(.4);
+  transition:opacity .2s, transform .3s cubic-bezier(.2,1.6,.4,1);pointer-events:none;
+}
+#bulb.on{opacity:1;transform:translate(-50%,-50%) scale(1);}
+#bulb .g{
+  position:absolute;left:10px;top:0;width:36px;height:36px;border-radius:50% 50% 45% 45%;
+  background:radial-gradient(circle at 38% 32%,#fffdf0,#ffd94a 60%,#f0a72c);
+  border:3px solid var(--ink);
+}
+#bulb .b{position:absolute;left:19px;top:34px;width:18px;height:12px;background:#9a8f80;border:3px solid var(--ink);}
+
+/* ---------- 鹦鹉 ---------- */
+#parrot{position:absolute;z-index:6;width:53px;height:130px;transform-origin:50% 100%;}
+#parrot img{width:100%;height:100%;display:block;pointer-events:none;}
+#parrotSmug{position:absolute;left:113px;top:895px;width:107px;height:264px;z-index:2;pointer-events:none;}
+#parrotSmug img{width:100%;height:100%;display:block;}
+#parrotSmug .bubble{
+  position:absolute;left:60%;top:6px;transform:translate(0,-100%) scale(.85);opacity:0;
+  background:#fff;border:3px solid var(--ink);border-radius:99px;padding:4px 12px;
+  font-size:22px;font-weight:700;white-space:nowrap;transition:opacity .15s,transform .15s;
+}
+#parrotSmug .bubble.on{opacity:1;transform:translate(0,-100%) scale(1);}
+
+/* ---------- 地皮 ---------- */
+#grass{position:absolute;left:97px;top:468px;width:686px;height:198px;z-index:2;pointer-events:none;}
+/* 层级：地皮2 < 树3 < 苹果4 < 牛顿5 */
+
+/* ---------- 滑杆 ---------- */
+#slider{position:absolute;left:0;top:0;width:100%;height:100%;z-index:7;pointer-events:none;
+  transition:opacity .18s;}
+#slider.off{opacity:0;pointer-events:none;}
+#track{position:absolute;left:103px;top:650px;width:675px;pointer-events:none;}
+#track img{width:100%;display:block;}
+.tick{
+  position:absolute;width:30px;height:30px;border-radius:50%;transform:translate(-50%,-50%);
+  border:2.5px solid var(--ink);background:#fff;color:var(--ink);
+  font-size:15px;line-height:25px;text-align:center;font-weight:800;
+  box-shadow:2px 2px 0 rgba(0,0,0,.25);transition:all .16s;pointer-events:auto;
+}
+.tick.done{background:#ddd;color:#aaa;border-color:#bbb;box-shadow:none;}
+.tick.cur{background:#ffd24a;}
+#knob{
+  position:absolute;width:112px;height:112px;transform:translate(-50%,-50%);z-index:9;
+  pointer-events:auto;cursor:grab;touch-action:none;
+  display:flex;align-items:center;justify-content:center;
+}
+#knob img{width:84px;height:84px;display:block;}
+
+/* ---------- 答题区（图片4 原样框） ---------- */
+#panel{
+  position:absolute;left:200px;top:760px;width:550px;height:399px;z-index:8;
+}
+#panelImg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;}
+#panelBody{
+  position:absolute;left:42px;right:42px;top:38px;bottom:40px;
+  display:flex;flex-direction:column;
+}
+#qText{
+  flex:0 0 88px;display:flex;align-items:center;justify-content:center;
+  font-family:"Georgia","Songti SC",serif;font-size:44px;font-weight:700;line-height:1.15;
+  text-align:center;color:var(--ink);letter-spacing:0;
+}
+#qText em{font-style:normal;color:var(--accent);}
+#qText.idle{font-size:0;}
+#opts{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:14px;}
+.opt{
+  border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);
+  font-family:"Georgia","Songti SC",serif;font-size:44px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  transition:transform .08s,background .15s;padding:0;
+}
+.opt:active{transform:scale(.97);}
+.opt.right{background:#bfe3a4;}
+.opt.wrong{background:#f5b3a6;}
+.opt:empty{border-color:transparent;background:transparent;pointer-events:none;}
+
+/* ---------- 提示 ---------- */
+.toast{
+  position:fixed;left:50%;top:8%;transform:translate(-50%,-10px);z-index:40;
+  background:rgba(29,26,23,.9);color:#fff;padding:8px 20px;border-radius:99px;
+  font-size:clamp(14px,1.8vw,20px);font-weight:700;opacity:0;pointer-events:none;
+  transition:all .22s;white-space:nowrap;
+}
+.toast.on{opacity:1;transform:translate(-50%,0);}
+
+/* ---------- 白底覆盖层 ---------- */
+.screen{
+  position:fixed;inset:0;z-index:30;background:#fff;display:flex;
+  flex-direction:column;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .25s;
+}
+.screen.on{opacity:1;pointer-events:auto;}
+.titleArt{width:min(640px,78vw);height:auto;display:block;}
+.startBtn{
+  margin-top:clamp(24px,6vh,64px);
+  font-family:inherit;font-size:clamp(22px,3.4vw,38px);font-weight:700;letter-spacing:6px;
+  color:#fff;background:var(--btn-green);border:4px solid var(--ink);border-radius:16px;
+  padding:clamp(10px,1.8vh,18px) clamp(40px,8vw,72px);cursor:pointer;
+  box-shadow:5px 5px 0 var(--ink);transition:transform .08s,box-shadow .08s;
+}
+.startBtn:active{transform:translate(4px,4px);box-shadow:1px 1px 0 var(--ink);}
+.resTitle{font-size:clamp(26px,4.6vw,52px);font-weight:700;letter-spacing:3px;margin:0 0 10px;}
+.resText{font-size:clamp(15px,2.2vw,24px);color:#444;text-align:center;line-height:1.8;margin:0 0 8px;max-width:86vw;}
+.resSub{font-size:clamp(12px,1.7vw,18px);color:#888;margin:0 0 clamp(22px,5vh,48px);}
+
+@media (max-height:520px){
+  .titleArt{width:min(420px,52vw);}
+  .startBtn{margin-top:18px;font-size:20px;padding:8px 40px;letter-spacing:4px;}
+}
+
+/* ---------- 竖屏提示（横屏设备时给出） ---------- */
+#rotate{
+  position:fixed;inset:0;z-index:99;display:none;place-items:center;background:#fff;
+  color:#333;text-align:center;font-size:18px;line-height:2;
+}
+#rotate.on{display:grid;}
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+    <img id="tree" src="assets/tree.png" alt="">
+    <div id="plumbs"></div>
+    <div id="apples"></div>
+    <img id="grass" src="assets/grass.png" alt="">
+    <div id="parrotSmug"><div class="bubble">哎嘿～</div><img src="assets/parrot5.png" alt=""></div>
+    <div id="newton"><div class="shadow"></div><img src="assets/newton1.png" alt="牛顿"></div>
+    <div id="bulb"><div class="g"></div><div class="b"></div></div>
+    <div id="parrot"><img src="assets/parrot1.png" alt=""></div>
+
+    <div id="slider">
+      <div id="track"><img src="assets/slider_track.png" alt=""></div>
+      <div id="ticks" style="position:absolute;inset:0"></div>
+      <div id="knob"><img src="assets/slider_knob.png" alt=""></div>
+    </div>
+
+    <div id="panel">
+      <img id="panelImg" src="assets/panel.png" alt="">
+      <div id="panelBody">
+        <div id="qText" class="idle"></div>
+        <div id="opts"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- 开场：只有标题图 + 开始 -->
+  <div class="screen on" id="startScreen">
+    <img class="titleArt" src="assets/title.png" alt="别让牛顿搞明白">
+    <button class="startBtn" id="btnStart">开 始</button>
+  </div>
+
+  <!-- 结算 -->
+  <div class="screen" id="resultScreen">
+    <h2 class="resTitle" id="resTitle"></h2>
+    <p class="resText" id="resText"></p>
+    <p class="resSub" id="resSub"></p>
+    <button class="startBtn" id="btnAgain">再 来 一 局</button>
+  </div>
+</div>
+
+<div id="rotate">请把设备竖过来<br><span style="font-size:14px;color:#999">竖版设计</span></div>
+
+<script>
+"use strict";
+/* =========================================================
+   竖版舞台 1080 × 1546（= 设计稿 图片1 的画布比例 0.698）
+   ========================================================= */
+const W = 1080, H = 1546;
+
+const CFG = {
+  // 苹果：x = 果心，y = 果柄挂点
+  appleX: [170, 272, 355, 470, 600, 712],
+  appleY: [108, 140, 175, 100, 145, 112],
+  appleW: 62,
+
+  newton: { feetY: 551, w: 78, h: 172, from: 175, to: 700, speed: 105 },
+
+  slider: { trackX: 103, trackW: 675, trackY: 650, trackH: 92, knob: 84 },
+  stopMin: 170, stopMax: 712,
+
+  gravity: 2100,
+  groundY: 551,
+  headTop: 379, headH: 46, headW: 62,
+
+  hitsNeeded: 3,
+  flapMs: 95,
+};
+
+const NEWTON_FRAMES = ['assets/newton1.png','assets/newton2.png','assets/newton3.png'];
+const PARROT_FLY    = ['assets/parrot1.png','assets/parrot2.png','assets/parrot3.png','assets/parrot4.png'];
+const PARROT_SMUG   = 'assets/parrot5.png';
+const APPLE_IMG     = 'assets/apple.png';
+const APPLE_WORM    = 'assets/apple_worm.png';
+
+/* 题库：符号填空，四选一，小写字母 */
+const BANK = [
+  { q:'G = ( <em>?</em> ) g',            a:'m', o:['m','a','F','v'] },
+  { q:'F = ( <em>?</em> ) a',            a:'m', o:['m','v','t','F'] },
+  { q:'v = ( <em>?</em> ) t',            a:'a', o:['a','m','s','F'] },
+  { q:'s = ½ ( <em>?</em> ) t²',         a:'a', o:['a','v','m','t'] },
+  { q:'W = ( <em>?</em> ) s',            a:'F', o:['F','m','v','a'] },
+  { q:'p = ( <em>?</em> ) v',            a:'m', o:['m','a','F','t'] },
+  { q:'a = ( <em>?</em> ) ÷ t',          a:'v', o:['v','s','F','m'] },
+  { q:'P = ( <em>?</em> ) ÷ t',          a:'W', o:['W','F','m','v'] },
+  { q:'ρ = ( <em>?</em> ) ÷ V',          a:'m', o:['m','v','F','a'] },
+  { q:'p = ( <em>?</em> ) ÷ S',          a:'F', o:['F','m','W','v'] },
+  { q:'v = ( <em>?</em> ) ÷ T',          a:'λ', o:['λ','f','a','m'] },
+  { q:'λ = ( <em>?</em> ) ÷ f',          a:'v', o:['v','a','T','F'] },
+  { q:'F = k ( <em>?</em> )',            a:'x', o:['x','v','a','t'] },
+  { q:'T = 2π√( <em>?</em> ÷ g )',      a:'l', o:['l','m','v','F'] },
+  { q:'Q = ( <em>?</em> ) t',            a:'I', o:['I','U','R','W'] },
+  { q:'U = ( <em>?</em> ) R',            a:'I', o:['I','Q','W','P'] },
+  { q:'p = ρ ( <em>?</em> ) h',          a:'g', o:['g','v','a','m'] },
+  { q:'E = ½ ( <em>?</em> ) v²',         a:'m', o:['m','a','F','s'] },
+];
+
+/* ---------- DOM ---------- */
+const $ = s => document.querySelector(s);
+const stage = $('#stage');
+const applesEl = $('#apples');
+const plumbsEl = $('#plumbs');
+const newtonEl = $('#newton');
+const newtonImg = newtonEl.querySelector('img');
+const parrotEl = $('#parrot');
+const parrotImg = parrotEl.querySelector('img');
+const knobEl = $('#knob');
+const ticksEl = $('#ticks');
+const panelEl = $('#panel');
+const qTextEl = $('#qText');
+const optsEl = $('#opts');
+const toastEl = $('#toast');
+const bulbEl = $('#bulb');
+const smugEl = $('#parrotSmug');
+const smugBubble = smugEl.querySelector('.bubble');
+
+/* ---------- 适配 ---------- */
+function fit(){
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const s = Math.min(vw / W, vh / H);
+  const ox = Math.round((vw - W * s) / 2), oy = Math.round((vh - H * s) / 2);
+  stage.style.transform = `translate(${ox}px, ${oy}px) scale(${s})`;
+}
+window.addEventListener('resize', fit);
+window.addEventListener('orientationchange', () => setTimeout(fit, 180));
+
+/* ---------- 音效 ---------- */
+let AC = null, muted = false;
+function ac(){
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
+  if (AC && AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function beep(f, d, type = 'sine', vol = .15, slide = null){
+  if (muted) return; const c = ac(); if (!c) return;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, c.currentTime);
+  if (slide) o.frequency.exponentialRampToValueAtTime(slide, c.currentTime + d);
+  g.gain.setValueAtTime(vol, c.currentTime);
+  g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + d);
+  o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + d + .02);
+}
+const sfx = {
+  tap(){ beep(720, .06, 'triangle', .1); },
+  right(){ beep(680, .1, 'triangle', .13); setTimeout(()=>beep(1020,.13,'triangle',.12), 85); },
+  wrong(){ beep(190, .26, 'sawtooth', .12, 96); },
+  peck(){ beep(430, .05, 'square', .1); setTimeout(()=>beep(300,.06,'square',.08), 55); },
+  thud(){ beep(96, .22, 'sine', .22, 52); setTimeout(()=>beep(1400,.16,'sine',.1), 60); },
+  miss(){ beep(150, .18, 'sine', .12, 80); },
+  win(){ [523,659,784,1046].forEach((f,i)=> setTimeout(()=>beep(f,.2,'triangle',.14), i*110)); },
+  lose(){ [392,330,262].forEach((f,i)=> setTimeout(()=>beep(f,.28,'sine',.12), i*160)); },
+};
+
+/* ---------- 语音：没砸中 2 选 1 / 砸中 3 选 1，各播一次 ---------- */
+function makeVoice(src){
+  const a = new Audio(src);
+  a.preload = 'auto';
+  return a;
+}
+const VOICE = {
+  miss: ['assets/vo_miss.mp3', 'assets/vo_miss2.mp3'].map(makeVoice),
+  hit:  ['assets/vo_hit.mp3', 'assets/vo_hit2.mp3', 'assets/vo_hit3.mp3'].map(makeVoice),
+};
+function pickVoice(key){
+  const pool = VOICE[key];
+  if (!pool || !pool.length) return null;
+  // 等概率随机：2 条未命中里挑 1，3 条命中里挑 1
+  return pool[(Math.random() * pool.length) | 0];
+}
+
+function playVoice(key){
+  if (muted) return;
+  const a = pickVoice(key);
+  if (!a) return;
+  try {
+    a.pause();
+    a.currentTime = 0;
+    const r = a.play();
+    if (r && r.catch) r.catch(() => {});
+  } catch(e){}
+}
+
+// iOS 需要一次用户手势才解锁音频
+function unlockVoice(){
+  Object.keys(VOICE).forEach(k => {
+    VOICE[k].forEach(a => {
+      a.muted = true;
+      const r = a.play();
+      if (r && r.then) r.then(() => { a.pause(); a.currentTime = 0; a.muted = false; })
+                       .catch(() => { a.muted = false; });
+      else { a.muted = false; }
+    });
+  });
+}
+
+/* ---------- 状态 ---------- */
+const G = {
+  state: 'idle',
+  apples: [],
+  selected: -1,
+  parrot: { x: 240, y: 150, target: { x: 240, y: 150 }, mode: 'idle', face: 1 },
+  newton: { x: 130, dir: 1, frame: 0, t: 0, frozen: false },
+  hits: 0, hitsNeeded: 3,
+  falling: null,
+  t: 0, last: 0, flapT: 0, flapI: 0,
+};
+
+/* ---------- 搭建 ---------- */
+function buildApples(){
+  applesEl.innerHTML = ''; plumbsEl.innerHTML = '';
+  G.apples = CFG.appleX.map((x, i) => {
+    const el = document.createElement('div');
+    el.className = 'apple';
+    el.style.left = (x - CFG.appleW / 2) + 'px';
+    el.style.top = (CFG.appleY[i] - 6) + 'px';
+    el.innerHTML = '<img src="' + APPLE_IMG + '" alt="">';
+    el.addEventListener('pointerdown', e => { e.stopPropagation(); onAppleTap(i); });
+    applesEl.appendChild(el);
+
+    const pl = document.createElement('div');
+    pl.className = 'plumb';
+    pl.style.left = x + 'px';
+    pl.style.top = (CFG.appleY[i] + 46) + 'px';
+    pl.style.height = (CFG.groundY - CFG.appleY[i] - 46) + 'px';
+    plumbsEl.appendChild(pl);
+
+    return { id: i, x, y: CFG.appleY[i], el, plumb: pl, alive: true, q: null };
+  });
+}
+
+function buildSlider(){
+  const s = CFG.slider;
+  CFG.appleX.forEach((x, i) => {
+    const d = document.createElement('div');
+    d.className = 'tick';
+    d.dataset.i = i;
+    d.textContent = (i + 1);
+    d.style.left = x + 'px';
+    d.style.top = (s.trackY + s.trackH * .5) + 'px';
+    d.addEventListener('pointerdown', e => { e.stopPropagation(); onAppleTap(i); });
+    ticksEl.appendChild(d);
+  });
+  setKnob(0, true);
+}
+
+function setKnob(i, instant){
+  const s = CFG.slider;
+  knobEl.style.transition = instant ? 'none' : 'left .2s cubic-bezier(.2,1.3,.4,1), top .2s';
+  knobEl.style.left = CFG.appleX[i] + 'px';
+  knobEl.style.top = (s.trackY + s.trackH * .5) + 'px';
+}
+
+function resetTicks(){
+  [...ticksEl.children].forEach((t, i) => {
+    t.className = 'tick'; t.textContent = (i + 1);
+    if (!G.apples[i].alive) t.classList.add('done');
+  });
+}
+
+/* ---------- 滑杆拖动 ---------- */
+let dragging = false;
+function stagePoint(e){
+  const r = stage.getBoundingClientRect();
+  const k = r.width / W;
+  return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k };
+}
+function nearestStop(x){
+  let best = 0, bd = 1e9;
+  CFG.appleX.forEach((ax, i) => { const d = Math.abs(ax - x); if (d < bd){ bd = d; best = i; } });
+  return best;
+}
+function beginDrag(e){
+  if (G.state !== 'aim' && G.state !== 'quiz') return;
+  dragging = true; knobEl.setPointerCapture?.(e.pointerId); onDrag(e);
+}
+function onDrag(e){
+  if (!dragging) return;
+  const p = stagePoint(e);
+  const x = Math.max(CFG.stopMin, Math.min(CFG.stopMax, p.x));
+  knobEl.style.transition = 'none';
+  knobEl.style.left = x + 'px';
+  e.preventDefault();
+}
+function endDrag(e){
+  if (!dragging) return;
+  dragging = false;
+  const p = stagePoint(e);
+  const i = nearestStop(Math.max(CFG.stopMin, Math.min(CFG.stopMax, p.x)));
+  setKnob(i, false);
+  onAppleTap(i);
+}
+knobEl.addEventListener('pointerdown', beginDrag);
+window.addEventListener('pointermove', onDrag, { passive:false });
+window.addEventListener('pointerup', endDrag);
+window.addEventListener('pointercancel', endDrag);
+
+/* ---------- 选苹果 → 出题 ---------- */
+function onAppleTap(i){
+  if (G.state !== 'aim' && G.state !== 'quiz') return;
+  const ap = G.apples[i];
+  if (!ap || !ap.alive) return;
+  if (G.selected === i && G.state === 'quiz') return;
+
+  G.apples.forEach(a => {
+    if (a.el) a.el.classList.remove('locked');
+    if (a.plumb) a.plumb.classList.remove('on');
+  });
+
+  G.selected = i;
+  ap.el.classList.add('locked');
+  ap.plumb.classList.add('on');
+  [...ticksEl.children].forEach((t, k) => t.classList.toggle('cur', k === i));
+  setKnob(i, false);
+  sfx.tap();
+
+  G.parrot.target = { x: ap.x + 74, y: ap.y + 104 };
+  G.parrot.mode = 'fly';
+
+  if (!ap.q) ap.q = nextQuestion();
+  showQuestion(ap);
+  G.state = 'quiz';
+}
+
+let queue = [];
+function nextQuestion(){
+  if (!queue.length){
+    queue = BANK.slice();
+    for (let i = queue.length - 1; i > 0; i--){ const j = (Math.random() * (i + 1)) | 0; [queue[i], queue[j]] = [queue[j], queue[i]]; }
+  }
+  return queue.pop();
+}
+
+function showQuestion(ap){
+  qTextEl.classList.remove('idle');
+  qTextEl.innerHTML = ap.q.q;
+  optsEl.innerHTML = '';
+  ap.q.o.forEach(letter => {
+    const b = document.createElement('button');
+    b.className = 'opt';
+    b.textContent = letter;
+    b.dataset.letter = letter;
+    b.addEventListener('click', () => answer(letter, b));
+    optsEl.appendChild(b);
+  });
+}
+
+function clearPanel(){
+  qTextEl.classList.add('idle');
+  qTextEl.innerHTML = '';
+  optsEl.innerHTML = '';
+}
+
+/* ---------- 判定 ---------- */
+function answer(letter, btn){
+  if (G.state !== 'quiz') return;
+  const ap = G.apples[G.selected];
+  if (!ap || !ap.alive) return;
+  const right = letter === ap.q.a;
+
+  [...optsEl.children].forEach(b => {
+    b.disabled = true;
+    if (b.dataset.letter === ap.q.a) b.classList.add('right');
+    if (b === btn && !right) b.classList.add('wrong');
+  });
+
+  if (right){
+    sfx.right();
+    ap.el.classList.remove('locked');
+    G.parrot.mode = 'peck';
+    setTimeout(() => dropApple(ap), 180);
+  } else {
+    sfx.wrong();
+    ap.el.classList.remove('locked');
+    G.parrot.mode = 'smug';
+    parrotImg.src = PARROT_SMUG;
+    smugBubble.classList.add('on');
+    setTimeout(() => {
+      ap.alive = false;
+      ap.el.querySelector('img').src = APPLE_WORM;
+      ap.el.classList.add('eaten');
+      ap.plumb.classList.remove('on');
+      setTimeout(() => { ap.el.style.display = 'none'; }, 560);
+      resetTicks();
+      afterResolve();
+    }, 240);
+  }
+  G.state = 'fall';
+  setTimeout(() => { if (G.state !== 'quiz') clearPanel(); }, 520);
+}
+
+function dropApple(ap){
+  sfx.peck();
+  ap.alive = false;
+  ap.el.classList.remove('locked');
+  ap.plumb.classList.remove('on');
+  G.parrot.target = { x: ap.x + 150, y: ap.y + 30 };
+  G.falling = { ap, x: ap.x, y: ap.y + 34, v: 0, rot: 0, resolved: false };
+  G.state = 'fall';
+  resetTicks();
+}
+
+function resolveFall(hit){
+  const f = G.falling; if (!f || f.resolved) return;
+  f.resolved = true; G.falling = null;
+  const ap = f.ap;
+  ap.el.style.display = 'none';
+
+  if (hit){
+    G.hits++;
+    playVoice('hit');
+    bulbEl.style.left = (G.newton.x + 8) + 'px';
+    bulbEl.style.top = (CFG.headTop - 34) + 'px';
+    bulbEl.classList.add('on');
+    sfx.thud();
+    G.newton.frozen = true;
+    if (G.hits >= G.hitsNeeded){
+      setTimeout(() => showResult(true), 950);
+      sfx.win();
+    } else {
+      toast('咚！还差 ' + (G.hitsNeeded - G.hits) + ' 下');
+      setTimeout(() => {
+        bulbEl.classList.remove('on');
+        G.newton.frozen = false;
+        afterResolve();
+      }, 850);
+    }
+  } else {
+    playVoice('miss');
+    toast('没砸中');
+    setTimeout(afterResolve, 280);
+  }
+}
+
+function afterResolve(){
+  if (G.hits >= G.hitsNeeded) { G.state = 'over'; return; }
+  const alive = G.apples.filter(a => a.alive);
+  if (!alive.length){
+    G.state = 'over';
+    setTimeout(() => showResult(false), 400);
+    sfx.lose();
+    return;
+  }
+  G.state = 'aim';
+  G.selected = -1;
+  resetTicks();
+  G.parrot.mode = 'idle';
+  G.parrot.target = { x: 240, y: 150 };
+  smugBubble.classList.remove('on');
+}
+
+/* ---------- 主循环 ---------- */
+function loop(ts){
+  if (!G.last) G.last = ts;
+  let dt = (ts - G.last) / 1000; G.last = ts;
+  dt = Math.min(dt, .05);
+  G.t += dt;
+  updateNewton(dt); updateParrot(dt); updateFall(dt);
+  requestAnimationFrame(loop);
+}
+
+function updateNewton(dt){
+  const n = G.newton, c = CFG.newton;
+  if (!n.frozen){
+    const prev = n.x;
+    n.x += n.dir * c.speed * dt;
+    if (n.x > c.to){ n.x = c.to; n.dir = -1; }
+    if (n.x < c.from){ n.x = c.from; n.dir = 1; }
+    n.t += Math.abs(n.x - prev);
+    if (n.t > 11){ n.t = 0; n.frame = (n.frame + 1) % 3; newtonImg.src = NEWTON_FRAMES[n.frame]; }
+  }
+  newtonEl.style.left = (-c.w / 2) + 'px';
+  newtonEl.style.top = (c.feetY - c.h) + 'px';
+  newtonEl.style.transform = 'translateX(' + n.x + 'px)' + (n.dir < 0 ? ' scaleX(-1)' : '');
+}
+
+function updateParrot(dt){
+  const p = G.parrot;
+  G.flapT += dt * 1000;
+  if (G.flapT > CFG.flapMs){ G.flapT = 0; G.flapI = (G.flapI + 1) % 2; }
+  if (p.mode !== 'smug') parrotImg.src = PARROT_FLY[G.flapI];
+
+  let tx = p.target.x, ty = p.target.y;
+  if (p.mode === 'idle'){ ty = p.y + Math.sin(G.t * 2) * 6; }
+  let speed = p.mode === 'peck' ? 900 : 380;
+  const dx = tx - p.x, dy = ty - p.y, dist = Math.hypot(dx, dy);
+  if (dist > 2){
+    const step = Math.min(dist, speed * dt);
+    p.x += dx / dist * step; p.y += dy / dist * step;
+    if (Math.abs(dx) > 5) p.face = dx < 0 ? -1 : 1;
+  }
+  parrotEl.style.left = '-26.5px';
+  parrotEl.style.top = '-130px';
+  parrotEl.style.transform =
+    'translate(' + p.x + 'px,' + p.y + 'px) scaleX(' + (p.face < 0 ? -1 : 1) + ')' +
+    (p.mode === 'peck' ? ' rotate(14deg)' : '');
+}
+
+function updateFall(dt){
+  const f = G.falling; if (!f) return;
+  f.v += CFG.gravity * dt;
+  f.y += f.v * dt;
+  f.rot += dt * 200;
+  f.ap.el.style.transform = 'rotate(' + f.rot + 'deg)';
+  f.ap.el.style.left = (f.x - CFG.appleW / 2) + 'px';
+  f.ap.el.style.top = (f.y - 34) + 'px';
+
+  const inX = Math.abs(f.x - G.newton.x) < (CFG.headW / 2 + 24);
+  const inY = f.y > CFG.headTop && f.y < CFG.headTop + CFG.headH + 12;
+  if (inX && inY){ resolveFall(true); return; }
+  if (f.y >= CFG.groundY) resolveFall(false);
+}
+
+/* ---------- 提示 / 结算 ---------- */
+function toast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add('on');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => toastEl.classList.remove('on'), 1100);
+}
+
+function showResult(win){
+  G.state = 'over';
+  const rs = $('#resultScreen');
+  $('#resTitle').textContent = win ? '你参与了历史' : '苹果全没啦';
+  $('#resText').textContent = win
+    ? '砸中 ' + G.hits + ' 次，牛顿发现了万有引力。'
+    : '只砸中 ' + G.hits + ' / ' + G.hitsNeeded + ' 次，牛顿还没开窍。';
+  $('#resSub').textContent = win ? '“这颗苹果，为什么总是竖直落下？”' : '六颗苹果用完了。';
+  rs.classList.add('on');
+}
+
+/* ---------- 流程 ---------- */
+function startGame(){
+  G.state = 'aim';
+  G.hits = 0; G.hitsNeeded = CFG.hitsNeeded;
+  G.selected = -1; G.falling = null;
+  G.newton.x = CFG.newton.from; G.newton.dir = 1; G.newton.frozen = false;
+  G.parrot.x = 240; G.parrot.y = 150;
+  G.parrot.target = { x: 240, y: 150 };
+  G.parrot.mode = 'idle';
+  parrotImg.src = PARROT_FLY[0];
+  smugBubble.classList.remove('on');
+  smugEl.style.display = '';
+  bulbEl.classList.remove('on');
+  $('#resultScreen').classList.remove('on');
+  $('#startScreen').classList.remove('on');
+  clearPanel();
+  buildApples();
+  ticksEl.innerHTML = '';
+  buildSlider();
+  resetTicks();
+  updateNewton(0);
+}
+
+$('#btnStart').addEventListener('click', () => { ac(); unlockVoice(); startGame(); });
+$('#btnAgain').addEventListener('click', () => { ac(); unlockVoice(); startGame(); });
+
+window.addEventListener('keydown', e => {
+  if (G.state === 'aim'){
+    if (e.key === 'ArrowRight'){ onAppleTap(Math.min(5, G.selected + 1)); }
+    if (e.key === 'ArrowLeft'){ onAppleTap(Math.max(0, G.selected - 1)); }
+  }
+  if (G.state === 'quiz' && ['1','2','3','4'].includes(e.key)){
+    const b = optsEl.children[+e.key - 1];
+    if (b && !b.disabled) b.click();
+  }
+});
+
+/* ---------- 启动 ---------- */
+buildApples();
+buildSlider();
+resetTicks();
+fit();
+updateNewton(0);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

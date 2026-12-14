@@ -132,7 +132,9 @@ html,body{
   display:flex;flex-direction:column;
 }
 #qText{
-  flex:0 0 calc(88px*var(--k));display:flex;align-items:center;justify-content:center;
+  flex:0 0 auto;min-height:calc(88px*var(--k));
+  padding:calc(4px*var(--k)) 0;
+  display:flex;align-items:center;justify-content:center;
   font-family:"Georgia","Songti SC",serif;font-size:calc(44px*var(--k));font-weight:700;line-height:1.15;
   text-align:center;color:var(--ink);letter-spacing:0;
 }
@@ -273,25 +275,87 @@ const APPLE_IMG     = 'assets/apple.png';
 const APPLE_WORM    = 'assets/apple_worm.png';
 
 /* 题库：符号填空，四选一，小写字母 */
+/* 题库：符号填空，四选一。范围：初中（力/压强/浮力/简单机械/电学入门）
+   -> 高中（动量/圆周与万有引力/热一律/电场电容/闭合电路/波动光学/近代）
+   每局洗牌不放回，6 颗苹果各抽一题 */
 const BANK = [
-  { q:'G = ( <em>?</em> ) g',            a:'m', o:['m','a','F','v'] },
-  { q:'F = ( <em>?</em> ) a',            a:'m', o:['m','v','t','F'] },
-  { q:'v = ( <em>?</em> ) t',            a:'a', o:['a','m','s','F'] },
-  { q:'s = ½ ( <em>?</em> ) t²',         a:'a', o:['a','v','m','t'] },
-  { q:'W = ( <em>?</em> ) s',            a:'F', o:['F','m','v','a'] },
-  { q:'p = ( <em>?</em> ) v',            a:'m', o:['m','a','F','t'] },
-  { q:'a = ( <em>?</em> ) ÷ t',          a:'v', o:['v','s','F','m'] },
-  { q:'P = ( <em>?</em> ) ÷ t',          a:'W', o:['W','F','m','v'] },
-  { q:'ρ = ( <em>?</em> ) ÷ V',          a:'m', o:['m','v','F','a'] },
-  { q:'p = ( <em>?</em> ) ÷ S',          a:'F', o:['F','m','W','v'] },
-  { q:'v = ( <em>?</em> ) ÷ T',          a:'λ', o:['λ','f','a','m'] },
-  { q:'λ = ( <em>?</em> ) ÷ f',          a:'v', o:['v','a','T','F'] },
-  { q:'F = k ( <em>?</em> )',            a:'x', o:['x','v','a','t'] },
-  { q:'T = 2π√( <em>?</em> ÷ g )',      a:'l', o:['l','m','v','F'] },
-  { q:'Q = ( <em>?</em> ) t',            a:'I', o:['I','U','R','W'] },
-  { q:'U = ( <em>?</em> ) R',            a:'I', o:['I','Q','W','P'] },
-  { q:'p = ρ ( <em>?</em> ) h',          a:'g', o:['g','v','a','m'] },
-  { q:'E = ½ ( <em>?</em> ) v²',         a:'m', o:['m','a','F','s'] },
+  // ---- 力与运动 ----
+  { q:'G = ( <em>?</em> ) g',                 a:'m',     o:['m','a','F','v'] },
+  { q:'F = ( <em>?</em> ) a',                 a:'m',     o:['m','v','t','F'] },
+  { q:'v = ( <em>?</em> ) t',                 a:'a',     o:['a','m','s','F'] },
+  { q:'s = ½ ( <em>?</em> ) t²',              a:'a',     o:['a','v','m','t'] },
+  { q:'s = ( <em>?</em> ) t',                 a:'v',     o:['v','a','F','m'] },
+  { q:'v = s ÷ ( <em>?</em> )',               a:'t',     o:['t','a','m','F'] },
+  { q:'a = ( <em>?</em> ) ÷ t',               a:'Δv',    o:['Δv','v','s','F'] },
+  { q:'F = ( <em>?</em> ) x',                 a:'k',     o:['k','m','v','g'] },
+  { q:'F = ( <em>?</em> ) ÷ t',               a:'Δp',    o:['Δp','v','m','W'] },
+  { q:'I = ( <em>?</em> ) t',                 a:'F',     o:['F','m','v','p'] },
+  { q:'p = ( <em>?</em> ) v',                 a:'m',     o:['m','a','F','t'] },
+
+  // ---- 功、能、功率、效率 ----
+  { q:'W = ( <em>?</em> ) s',                 a:'F',     o:['F','m','v','a'] },
+  { q:'P = ( <em>?</em> ) ÷ t',               a:'W',     o:['W','F','m','v'] },
+  { q:'Ek = ½ ( <em>?</em> ) v²',             a:'m',     o:['m','a','F','s'] },
+  { q:'Ep = ( <em>?</em> ) g h',              a:'m',     o:['m','v','F','a'] },
+  { q:'η = ( <em>?</em> ) ÷ W总',             a:'W有',   o:['W有','W额','P','F'] },
+
+  // ---- 振动与波 ----
+  { q:'T = 2π√( <em>?</em> ÷ g )',            a:'l',     o:['l','m','v','F'] },
+  { q:'T = 2π√( m ÷ ( <em>?</em> ) )',        a:'k',     o:['k','g','l','F'] },
+  { q:'f = 1 ÷ ( <em>?</em> )',               a:'T',     o:['T','t','v','λ'] },
+  { q:'v = ( <em>?</em> ) f',                 a:'λ',     o:['λ','f','T','a'] },
+  { q:'λ = ( <em>?</em> ) ÷ f',               a:'v',     o:['v','a','T','F'] },
+
+  // ---- 圆周运动与万有引力 ----
+  { q:'F = m ( <em>?</em> )² ÷ r',            a:'v',     o:['v','a','T','F'] },
+  { q:'a = ( <em>?</em> )² ÷ r',              a:'v',     o:['v','T','m','F'] },
+  { q:'v = 2π ( <em>?</em> ) ÷ T',            a:'r',     o:['r','m','F','a'] },
+  { q:'GMm ÷ r² = m ( <em>?</em> )² ÷ r',     a:'v',     o:['v','g','T','r'] },
+  { q:'g = G ( <em>?</em> ) ÷ r²',            a:'M',     o:['M','m','v','F'] },
+
+  // ---- 压强、浮力、密度 ----
+  { q:'p = ( <em>?</em> ) ÷ S',               a:'F',     o:['F','m','v','W'] },
+  { q:'p = ρ ( <em>?</em> ) h',               a:'g',     o:['g','m','v','F'] },
+  { q:'F = ρ ( <em>?</em> ) V',               a:'g',     o:['g','m','v','S'] },
+  { q:'ρ = ( <em>?</em> ) ÷ V',               a:'m',     o:['m','F','g','v'] },
+
+  // ---- 简单机械 ----
+  { q:'F1 L1 = F2 ( <em>?</em> )',            a:'L2',    o:['L2','L1','W','P'] },
+
+  // ---- 热学 ----
+  { q:'Q = c ( <em>?</em> ) Δt',              a:'m',     o:['m','F','v','T'] },
+  { q:'Q = ( <em>?</em> ) m Δt',              a:'c',     o:['c','m','L','k'] },
+  { q:'Q = ( <em>?</em> ) m',                 a:'L',     o:['L','c','k','T'] },
+  { q:'pV = ( <em>?</em> ) RT',               a:'n',     o:['n','m','N','k'] },
+  { q:'ΔU = Q + ( <em>?</em> )',              a:'W',     o:['W','Q','U','P'] },
+
+  // ---- 电学（初中） ----
+  { q:'U = ( <em>?</em> ) R',                 a:'I',     o:['I','Q','P','W'] },
+  { q:'I = ( <em>?</em> ) ÷ R',               a:'U',     o:['U','P','W','Q'] },
+  { q:'Q = ( <em>?</em> ) t',                 a:'I',     o:['I','U','R','P'] },
+  { q:'W = ( <em>?</em> ) I t',               a:'U',     o:['U','R','Q','P'] },
+  { q:'P = ( <em>?</em> ) I',                 a:'U',     o:['U','R','W','Q'] },
+  { q:'P = I² ( <em>?</em> )',                a:'R',     o:['R','U','W','Q'] },
+  { q:'Q = I² ( <em>?</em> ) t',              a:'R',     o:['R','U','P','W'] },
+  { q:'R = ( <em>?</em> ) L ÷ S',             a:'ρ',     o:['ρ','F','m','P'] },
+  { q:'R = R1 + ( <em>?</em> )',              a:'R2',    o:['R2','R1','U','I'] },
+
+  // ---- 电场与闭合电路（高中） ----
+  { q:'C = ( <em>?</em> ) ÷ U',               a:'Q',     o:['Q','I','R','P'] },
+  { q:'E = ( <em>?</em> ) ÷ q',               a:'F',     o:['F','U','d','W'] },
+  { q:'U = ( <em>?</em> ) d',                 a:'E',     o:['E','F','q','C'] },
+  { q:'I = ( <em>?</em> ) ÷ (R + r)',         a:'E',     o:['E','U','W','Q'] },
+  { q:'F = k ( <em>?</em> ) ÷ r²',            a:'q1q2',  o:['q1q2','q1','m1m2','I'] },
+
+  // ---- 光学 ----
+  { q:'n = ( <em>?</em> ) ÷ v',               a:'c',     o:['c','λ','f','T'] },
+  { q:'x = ( <em>?</em> ) L ÷ d',             a:'λ',     o:['λ','v','f','T'] },
+
+  // ---- 近代物理 ----
+  { q:'E = ( <em>?</em> ) ν',                 a:'h',     o:['h','c','k','t'] },
+  { q:'E = ( <em>?</em> ) c²',                a:'m',     o:['m','E','p','v'] },
+  { q:'hν = ( <em>?</em> ) + Ek',             a:'W',     o:['W','E','p','m'] },
+  { q:'λ = ( <em>?</em> ) ÷ p',               a:'h',     o:['h','c','v','m'] },
 ];
 
 /* ---------- DOM ---------- */
@@ -418,6 +482,7 @@ function repositionScene(){
     t.style.top = ty + 'px';
   });
   if (G.selected >= 0) setKnob(G.selected, true);
+  if (G.state === 'quiz') fitQuestionFont();
   bulbEl.style.left = (G.newton.x + 8 * K) + 'px';
   bulbEl.style.top = (CFG.headTop - 34 * K) + 'px';
   updateNewton(0);
@@ -642,6 +707,20 @@ function nextQuestion(){
   return queue.pop();
 }
 
+/* 长公式自动缩字号，缩到底还放不下就折行（卡片高度会一起长） */
+function fitQuestionFont(){
+  if (!qTextEl.innerHTML) return;
+  const base = 44 * K;
+  let fs = base, guard = 0;
+  qTextEl.style.whiteSpace = 'nowrap';
+  qTextEl.style.fontSize = fs + 'px';
+  while (qTextEl.scrollWidth > qTextEl.clientWidth + 1 && fs > base * 0.5 && guard++ < 24){
+    fs *= 0.94;
+    qTextEl.style.fontSize = fs + 'px';
+  }
+  if (qTextEl.scrollWidth > qTextEl.clientWidth + 1) qTextEl.style.whiteSpace = 'normal';
+}
+
 function showQuestion(ap){
   qTextEl.classList.remove('idle');
   qTextEl.innerHTML = ap.q.q;
@@ -654,6 +733,7 @@ function showQuestion(ap){
     b.addEventListener('click', () => answer(letter, b));
     optsEl.appendChild(b);
   });
+  fitQuestionFont();
 }
 
 function clearPanel(){
@@ -843,12 +923,13 @@ function showResult(win){
 
 /* ---------- 流程 ---------- */
 function startGame(){
+  queue.length = 0;                 // 每局重新洗牌，抽题不沿用上一局
   G.state = 'aim';
   G.hits = 0; G.hitsNeeded = CFG.hitsNeeded;
   G.selected = -1; G.falling = null;
   G.newton.x = CFG.newton.from; G.newton.dir = 1; G.newton.frozen = false;
   G.parrot.x = Xd(240); G.parrot.y = Yd(150);
-  G.parrot.target = { x: 240, y: 150 };
+  G.parrot.target = { x: Xd(240), y: Yd(150) };
   G.parrot.mode = 'idle';
   parrotImg.src = PARROT_FLY[0];
   smugBubble.classList.remove('on');
